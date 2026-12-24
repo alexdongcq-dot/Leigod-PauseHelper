@@ -7,6 +7,18 @@
 > [!IMPORTANT]
 > 本项目由社区独立开发，与雷神加速器没有隶属关系。第一次运行默认开启自动加速，可能改变网络连接并消耗会员时长。请先了解[雷神的时长规则](https://www.leigod.com/help-center/84488)。收到「时长暂停未确认」提醒时，请及时查看雷神右上角的按钮。
 
+## 让 AI 帮你安装
+
+把下面这段话复制给 Codex 或接入本机工具的 DeepSeek Flash 等助手。也可以直接查看 [AI 部署指南](AI-DEPLOY.md)。
+
+```text
+请按这份指南在我的 Windows 电脑上部署停表助手，保留已有设置。
+https://github.com/alexdongcq-dot/Leigod-PauseHelper/blob/main/AI-DEPLOY.md
+首次安装时启用登录自启动、游戏自动识别、启动加速、退出 10 秒后暂停和手动停止后暂停。
+请核对下载文件及本机游戏名单，仅做不点击按钮的自检，不要启动游戏或消耗会员时长。
+如果你无法操作这台电脑，请给我分步指引，并标明未验证的项目。
+```
+
 ## 为什么要检查两个按钮
 
 | 雷神游戏页 | 右上角时长按钮 | 助手如何处理 |
@@ -18,18 +30,12 @@
 
 ## 快速开始
 
-需要 64 位 Windows 10 或 11、.NET Framework 4.8 和雷神 Windows 客户端。建议安装简体中文 OCR 组件。编译使用 Windows 自带的 .NET Framework 编译器和 Windows 元数据，无需下载 NuGet 包。
+需要 64 位 Windows 10 或 11、.NET Framework 4.8 和雷神 Windows 客户端。建议安装简体中文 OCR 组件。
 
-1. 下载本仓库源码并解压，或使用 Git 克隆到本地。在仓库根目录打开 PowerShell。
-2. 运行以下命令。脚本会先执行离线测试，通过后生成程序。
-
-   ```powershell
-   .\src\build.cmd
-   ```
-
-3. 登录雷神，预先选好区服，把常玩的游戏放在「我的加速」可见位置。可以点「－」最小化到任务栏。
-4. 双击 `src\bin\PauseHelper-v3.9.exe`，在「管理游戏」里核对游戏名称和进程。若只想用自动暂停，先取消「启动游戏后自动加速」。
-5. 最小化助手后正常打开游戏。想让它随 Windows 登录启动，请先把程序放在固定目录，再勾选「登录 Windows 后在系统托盘启动」。
+1. 从[最新正式版](https://github.com/alexdongcq-dot/Leigod-PauseHelper/releases/latest)下载 Windows x64 便携包和 `SHA256SUMS.txt`。按[部署指南](AI-DEPLOY.md)校验 ZIP 和 EXE，将解压后的程序放到固定目录。
+2. 登录雷神，预先选好区服，把常玩的游戏放在「我的加速」可见位置。可以点「－」最小化到任务栏。
+3. 双击 `PauseHelper-v3.9.exe`，在「管理游戏」里核对游戏名称和进程。若只想用自动暂停，先取消「启动游戏后自动加速」。
+4. 按需勾选「登录 Windows 后在系统托盘启动」。最小化助手后正常打开游戏。
 
 ## 工作方式和限制
 
@@ -42,6 +48,8 @@
 完整操作、故障排查和卸载步骤请看[使用说明](docs/usage.md)。若要检查客户端支持哪些无障碍控件，可单独使用[只读检测工具](tools/ControlCheck/README.md)。
 
 ## 开发和验证
+
+下载源码并解压，或用 Git 克隆仓库。在仓库根目录打开 PowerShell，运行以下命令。编译使用 Windows 自带的 .NET Framework 编译器和 Windows 元数据，无需下载 NuGet 包。程序生成在 `src\bin\PauseHelper-v3.9.exe`。
 
 | 命令 | 作用 |
 | --- | --- |
