@@ -1,0 +1,37 @@
+# Compiled and intermediate files
+bin/
+obj/
+out/
+artifacts/
+*.exe
+*.dll
+*.pdb
+*.zip
+
+# Machine-local state, diagnostic output and captures
+*.conf
+*.conf.*
+*.log
+*.lnk
+check-*.txt
+diagnostic-*.txt
+report-*.txt
+fixture-*.txt
+screenshots/
+captures/
+*.dmp
+
+# Editors, OS and credentials
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.tmp
+Thumbs.db
+Desktop.ini
+.env
+.env.*
+*.pfx
+*.pem
+*.key
