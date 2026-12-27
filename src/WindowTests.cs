@@ -320,7 +320,7 @@ namespace PauseHelper
             pause.Click+=delegate{calls++;paused=true;pause.AccessibleName="开启时长";Invalidate(true);};
             Controls.Add(pause);
         }
-        async Task Run()
+        async Task Run(Form desktop)
         {
             Target=Handle;
             var library=Games.DefaultGames();
@@ -413,7 +413,16 @@ namespace PauseHelper
                 screen.Clear();
                 await PaintedButton(cover);
                 cover.Close();
+                // UI Automation can leave the simulated accelerator in the foreground.
+                // Give it a separate, unowned test window before testing a silent restore.
+                if(c.Foreground)
+                {
+                    desktop.Show();
+                    desktop.Activate();
+                    await Task.Delay(120);
+                }
                 c.MinimizeAgain();await Task.Delay(440);
+                Check("Background scenario begins without focus",!c.Foreground);
                 Check("No clicks on minimized surfaces",Client.ForPreview()==null && c.Minimized && calls==1);
                 screen.Reveal(c,c.Session,10000);
                 await Task.Delay(450);
@@ -440,12 +449,14 @@ namespace PauseHelper
         {
             Application.EnableVisualStyles();
             using(var form=new WindowTests())
+            using(var desktop=new Form {FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,
+                StartPosition=FormStartPosition.Manual,Bounds=new Rectangle(0,0,1,1),Opacity=.01})
             {
                 var timeout=new Timer{Interval=48000};
                 timeout.Tick+=delegate {Console.WriteLine("Window test timeout");form.Close();};
                 timeout.Start();
                 form.Shown+=async delegate {
-                    try {await form.Run();Console.WriteLine("Passed "+count+" window tests.");passed=true;}
+                    try {await form.Run(desktop);Console.WriteLine("Passed "+count+" window tests.");passed=true;}
                     catch(Exception ex){Console.WriteLine(ex.ToString());}
                     finally{form.Close();}
                 };

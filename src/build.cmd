@@ -18,6 +18,10 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 echo Built bin\PauseHelper-v3.9.exe
 if /i not "%~1"=="--window-tests" exit /b 0
+"%CSC%" %FLAGS% %UI% /define:LOCAL_WINDOW_TEST /target:exe /main:PauseHelper.DashboardTests /win32manifest:app.manifest /out:bin\DashboardTests.exe %CORE% %APP% Panel.cs LoginLink.cs App.cs WindowTests.cs DashboardTests.cs
+if errorlevel 1 exit /b 1
+bin\DashboardTests.exe
+if errorlevel 1 exit /b 1
 "%CSC%" /nologo /platform:x64 /target:exe /out:bin\GameExitTrial.exe GameExitTrial.cs
 if errorlevel 1 exit /b 1
 "%CSC%" %FLAGS% %UI% /define:LOCAL_WINDOW_TEST /target:exe /win32manifest:app.manifest /out:bin\WindowTests.exe %CORE% %APP% WindowTests.cs

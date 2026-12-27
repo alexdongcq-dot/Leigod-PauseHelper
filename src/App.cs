@@ -27,7 +27,8 @@ namespace PauseHelper
         private Games games;
         private Client exitClient;
         private long nextGamePoll;
-        private bool editing,exitScanFailed;
+        private GameSettings editor;
+        private bool exitScanFailed;
         private ToolStripItem cancelItem;
         private readonly System.Windows.Forms.Timer tick=new System.Windows.Forms.Timer();
         private readonly NotifyIcon tray=new NotifyIcon();
@@ -63,8 +64,12 @@ namespace PauseHelper
             initialTray=trayOnly;
             launch=new StartMonitor(Info);
             automatic.Checked=true;
+#if LOCAL_WINDOW_TEST
+            games=new Games {Enabled=false,AutoStart=false,Smart=false};
+#else
             try {games=Games.Load(Games.FileName);}
             catch {games=Games.DefaultGames();games.Enabled=games.AutoStart=false;history.Text="游戏配置读取失败，请在管理游戏中重新保存。";}
+#endif
             startMode.Checked=games.AutoStart;
             startMode.Click+=delegate {
                 games.AutoStart=startMode.Checked;launch.Cancel();UpdateMode();
@@ -77,6 +82,8 @@ namespace PauseHelper
             UpdateMode();
             tray.Icon=SystemIcons.Information;
             menu.Items.Add("打开停表助手",null,delegate {RestoreDashboard();});
+            var hideItem=menu.Items.Add("隐藏到托盘",null,delegate {if(editor==null)Hide();});
+            menu.Opening+=delegate {hideItem.Enabled=editor==null && Visible;};
             menu.Items.Add("管理游戏",null,delegate {RestoreDashboard();EditGames();});
             cancelItem=menu.Items.Add("取消本次退出倒计时",null,delegate {CancelExit();});
             cancelItem.Enabled=false;
@@ -98,7 +105,9 @@ namespace PauseHelper
             menu.Items.Add("退出停表助手",null,delegate {Close();});
             tray.ContextMenuStrip=menu;
             tray.Visible=true;
-            tray.DoubleClick+=delegate {RestoreDashboard();};
+            tray.MouseClick+=delegate(object sender,MouseEventArgs e) {
+                if(e.Button==MouseButtons.Left)RestoreDashboard();
+            };
             RefreshLogin();
             login.Click+=delegate {
                 try
@@ -116,8 +125,8 @@ namespace PauseHelper
             };
             tick.Interval=80;
             tick.Tick+=delegate {
-                if(editing)return;
                 if(showRequest.WaitOne(0))RestoreDashboard();
+                if(editor!=null)return;
                 try {Poll(clock.ElapsedMilliseconds);}
                 catch
                 {
@@ -143,24 +152,38 @@ namespace PauseHelper
             }
             base.SetVisibleCore(value);
         }
-        protected override void OnResize(EventArgs e)
-        {
-            base.OnResize(e);
-            if(WindowState==FormWindowState.Minimized && Visible) Hide();
-        }
         [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr window);
         [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr window,int mode);
+        private const int SW_RESTORE=9;
+        private static void Reveal(Form form)
+        {
+            // A hidden HWND can still be iconic. Show the form first, then check
+            // both native flags. SW_RESTORE also preserves a maximized placement.
+            if(!form.Visible)form.Show();
+            if(IsIconic(form.Handle) || !IsWindowVisible(form.Handle))
+                ShowWindow(form.Handle,SW_RESTORE);
+            EnsureReachable(form);
+        }
         private void RestoreDashboard()
         {
+            if(IsDisposed || Disposing)return;
             initialTray=false;
-            WindowState=FormWindowState.Normal;
-            Show();
-            // A hidden launch can override the first Show even after an explicit
-            // request from the tray or another instance. Restore our own form.
-            if(!IsWindowVisible(Handle))ShowWindow(Handle,9);
-            Activate();RefreshLogin();
+            Reveal(this);
+            if(editor!=null)
+            {
+                if(editor.Visible && !editor.Disposing)
+                {
+                    Reveal(editor);
+                    editor.Activate();
+                }
+                return;
+            }
+            Activate();
+            RefreshLogin();
         }
         private void RefreshLogin()
         {
@@ -180,14 +203,14 @@ namespace PauseHelper
             bool active=pause||startMode.Checked;
             mode.Text=startMode.Checked?(pause?"自动启停":"自动加速"):pause?"自动暂停":"只提醒";
             mode.BackColor=active?warn:accent;
-            tray.Text="停表助手 3.9 · "+mode.Text;status=null;
+            tray.Text="停表助手 3.9.1 · "+mode.Text;status=null;
         }
         private void Disable() { launch.Cancel();automatic.Checked=exitMode.Checked=startMode.Checked=false;ResetExit();ResetWatch();UpdateMode(); }
         private void Status(string s)
         {
             if(status==s)return;
             status=s;summary.Text=s;
-            string msg="停表助手 3.9 · "+mode.Text+" | "+s;
+            string msg="停表助手 3.9.1 · "+mode.Text+" | "+s;
             tray.Text=msg.Substring(0,Math.Min(msg.Length,62));
         }
         private void Info(string s,bool caution,bool bubble)
@@ -245,14 +268,14 @@ namespace PauseHelper
         }
         private void EditGames()
         {
-            if(editing)return;
+            if(editor!=null)return;
             if(watch.Verifying || watch.Waiting || exit.Counting || launch.Busy)
             {Info("正在核对雷神状态，请稍后管理游戏。",false,false);return;}
-            editing=true;
             try
             {
                 using(var form=new GameSettings(games))
                 {
+                    editor=form;
                     if(form.ShowDialog(this)==DialogResult.OK)
                     {
                         games=form.Result;exitMode.Checked=games.Enabled;
@@ -262,7 +285,7 @@ namespace PauseHelper
                     }
                 }
             }
-            finally {launch.Cancel();editing=false;}
+            finally {launch.Cancel();editor=null;}
         }
         private void MatchPage(long now,Client client)
         {
@@ -479,6 +502,45 @@ namespace PauseHelper
     }
     internal static class Program
     {
+        [DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(int processId);
+        private static void AllowExistingForeground()
+        {
+            // Only the same executable in this session can receive foreground permission.
+            using(var me=Process.GetCurrentProcess())
+            foreach(var other in Process.GetProcessesByName(me.ProcessName))
+            using(other)
+            {
+                try
+                {
+                    if(other.Id!=me.Id && other.SessionId==me.SessionId &&
+                        String.Equals(other.MainModule.FileName,Application.ExecutablePath,StringComparison.OrdinalIgnoreCase))
+                        AllowSetForegroundWindow(other.Id);
+                }
+                catch(InvalidOperationException) {} // The process may have exited.
+                catch(System.ComponentModel.Win32Exception) {} // Different privileges.
+            }
+        }
+        private static void RequestDisplay(string eventName)
+        {
+            // The first process can still be initializing WinForms after taking the mutex.
+            EventWaitHandle existing;
+            for(int attempt=0;attempt<20;attempt++)
+            {
+                if(EventWaitHandle.TryOpenExisting(eventName,out existing))
+                {
+                    using(existing)
+                    {
+                        try {AllowExistingForeground();}
+                        catch(InvalidOperationException) {} // The display request still matters.
+                        existing.Set();
+                    }
+                    return;
+                }
+                Thread.Sleep(40);
+            }
+            MessageBox.Show("已有助手正在启动或运行。请稍后重试，或从托盘退出旧版。","停表助手");
+        }
         [STAThread]
         public static void Main(string[] args)
         {
@@ -499,20 +561,16 @@ namespace PauseHelper
             {
                 if(!first)
                 {
-                    if(trayOnly)return;
-                    EventWaitHandle existing;
-                    if(EventWaitHandle.TryOpenExisting(eventName,out existing))
-                    {
-                        using(existing)existing.Set();
-                    }
-                    else MessageBox.Show("已有旧版助手在运行。请退出旧版后再打开 3.9。","停表助手");
+                    if(!trayOnly)RequestDisplay(eventName);
                     return;
                 }
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
                 using(var request=new EventWaitHandle(false,EventResetMode.AutoReset,eventName))
+                {
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
                     try{Application.Run(new App(trayOnly,request));}
                     finally{Client.QuietWindow.CloseCurrent();}
+                }
                 GC.KeepAlive(mutex);
             }
         }

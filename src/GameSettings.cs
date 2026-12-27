@@ -24,7 +24,7 @@ namespace PauseHelper
         public GameSettings(Games current)
         {
             draft=current.Copy();
-            Text="停表助手 3.9   |   管理游戏";
+            Text="停表助手 3.9.1   |   管理游戏";
             Font=new Font("Microsoft YaHei UI",9f);BackColor=Color.White;ForeColor=Color.FromArgb(22,45,66);
             FormBorderStyle=FormBorderStyle.FixedDialog;StartPosition=FormStartPosition.CenterParent;
             MaximizeBox=false;MinimizeBox=false;ShowInTaskbar=false;

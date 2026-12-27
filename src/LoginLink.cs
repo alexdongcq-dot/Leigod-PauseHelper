@@ -7,8 +7,8 @@ using System.Windows.Forms;
 [assembly:AssemblyTitle("停表助手")]
 [assembly:AssemblyProduct("停表助手")]
 [assembly:AssemblyDescription("识别雷神游戏加速状态并在停止后检查时长")]
-[assembly:AssemblyVersion("3.9.0.0")]
-[assembly:AssemblyFileVersion("3.9.0.0")]
+[assembly:AssemblyVersion("3.9.1.0")]
+[assembly:AssemblyFileVersion("3.9.1.0")]
 
 namespace PauseHelper
 {

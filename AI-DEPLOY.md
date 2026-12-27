@@ -1,6 +1,6 @@
 # 停表助手 · AI 部署指南
 
-适用于在 Windows 10 / 11 x64 电脑上安装 [Leigod-PauseHelper](https://github.com/alexdongcq-dot/Leigod-PauseHelper)。本文以正式版 **v3.9.0** 为例。新用户直接用便携包，无需编译、安装 Git 或登录 GitHub。
+适用于在 Windows 10 / 11 x64 电脑上安装 [Leigod-PauseHelper](https://github.com/alexdongcq-dot/Leigod-PauseHelper)。本文以正式版 **v3.9.1** 为例。新用户直接用便携包，无需编译、安装 Git 或登录 GitHub。
 
 ## 将这段话发给 AI
 
@@ -67,15 +67,15 @@ try {
 <details>
 <summary>PowerShell 下载与双重校验（只写临时目录，不执行下载的程序）</summary>
 
-以下示例适用于 v3.9.0。在同一个 PowerShell 窗口依次运行示例。任一步出错都要先解决问题，再继续。若最新版本变化，先查看新版的发布说明和附件名称，再调整命令。第 2 节只下载和校验，第 3 节只复制文件。按第 4 节启动程序后，自动监测才会生效。
+以下示例适用于 v3.9.1。在同一个 PowerShell 窗口依次运行示例。任一步出错都要先解决问题，再继续。若最新版本变化，先查看新版的发布说明和附件名称，再调整命令。第 2 节只下载和校验，第 3 节只复制文件。按第 4 节启动程序后，自动监测才会生效。
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 $repo = 'alexdongcq-dot/Leigod-PauseHelper'
 $headers = @{ 'User-Agent' = 'PauseHelper-Setup' }
 $release = Invoke-RestMethod -UseBasicParsing -Headers $headers -TimeoutSec 30 -Uri "https://api.github.com/repos/$repo/releases/latest"
-if ($release.draft -or $release.prerelease -or $release.tag_name -ne 'v3.9.0') {
-    throw "Review release $($release.tag_name) before using the v3.9.0 example."
+if ($release.draft -or $release.prerelease -or $release.tag_name -ne 'v3.9.1') {
+    throw "Review release $($release.tag_name) before using the v3.9.1 example."
 }
 $zipName = 'PauseHelper-v3.9-Windows-x64.zip'
 $exeName = 'PauseHelper-v3.9.exe'
@@ -106,7 +106,7 @@ Confirm-PauseHelperHash $sourceExe
 $unpacked
 ```
 
-若网络或 [GitHub API](https://docs.github.com/rest/releases/releases#get-the-latest-release) 暂不可用，可从发布页手动下载，在文件所在目录用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\文件名` 分别核对两个文件。校验值用于检查下载内容，v3.9.0 的 EXE 没有代码签名。
+若网络或 [GitHub API](https://docs.github.com/rest/releases/releases#get-the-latest-release) 暂不可用，可从发布页手动下载，在文件所在目录用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\文件名` 分别核对两个文件。校验值用于检查下载内容，v3.9.1 的 EXE 没有代码签名。
 
 </details>
 
@@ -143,16 +143,16 @@ $installedExe
 **已有安装或目录**时，先确认当前运行路径和托盘图标，检查当前用户启动文件夹中的 `停表助手.lnk`。
 
 - 同一版本且 EXE 校验一致时复用现有文件，继续核对设置。若发现较新版本，不要降级。
-- 需要升级时，先确认没有待处理的暂停操作。记录原启动项与设置，在本机备份旧程序及已有的 `games.conf`、`launcher.conf`。通过旧版界面取消原自启动并退出旧版，再放入校验后的新版。保留游戏名单、匹配名、排除项和等待时间。
+- 需要升级时，先确认没有待处理的暂停操作。记录原启动项与设置，在本机备份旧程序及已有的 `games.conf`、`launcher.conf`。通过托盘菜单退出旧版，再放入校验后的新版。v3.9.1 沿用原 EXE 文件名，同路径升级时保留现有启动快捷方式。若要移动程序，在退出旧版前先取消原登录自启动。保留游戏名单、匹配名、排除项和等待时间。
 - 找到不明文件、校验异常或其他程序的同名快捷方式时，先说明冲突。不要清空目录或覆盖未知文件。升级失败时退出新版，从备份恢复原程序、配置和自启动状态。
 
 ## 4. 启动和适配本机游戏
 
 1. 请用户自行登录雷神，选好区服，将常玩的游戏放在左侧「我的加速」可见位置。保持默认窗口大小。便携包没有本机启动器配置，建议先开雷神。不要复制别人电脑上的 `launcher.conf`。
-2. 确认游戏未运行，双击已安装的 `PauseHelper-v3.9.exe`。若已有实例，双击系统托盘图标即可。按部署要求设置下列选项。
+2. 确认游戏未运行，双击已安装的 `PauseHelper-v3.9.exe`。若已有实例，单击系统托盘图标或再次运行同一个 EXE。确认标题栏版本为 3.9.1。按部署要求设置下列选项。
 3. 点「管理游戏」，勾选「智能识别已安装的游戏」，再点「重新扫描」。核对 Steam、Epic 和常见游戏目录中实际安装的游戏。预设名单可能包含尚未安装的游戏。
 4. 漏识别时使用「添加游戏 EXE」选择游戏主程序，避开启动器、更新器和反作弊程序。名称不符时填写雷神显示的完整「雷神游戏名」。遇到多个版本或区服时请用户选择。
-5. 点击「保存」并关闭管理窗口，监测才会继续。将助手最小化到托盘。雷神用「－」最小化到任务栏。
+5. 点击「保存」并关闭管理窗口，监测才会继续。点助手的「－」最小化到任务栏。若只想保留托盘图标，右键助手托盘图标选「隐藏到托盘」。雷神用「－」最小化到任务栏。
 
 | 所在位置 | 选项 | 按上方提示词首次部署 |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ $installedExe
 - **真实启停**　安装和自检都不需要启动游戏。仅在用户明确同意实际加速和消耗会员时长后，才单独安排实测。
 
 <details>
-<summary>PowerShell 后台自检（v3.9.0，默认安装目录）</summary>
+<summary>PowerShell 后台自检（v3.9.1，默认安装目录）</summary>
 
 ```powershell
 $ErrorActionPreference = 'Stop'

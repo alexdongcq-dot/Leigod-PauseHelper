@@ -37,6 +37,10 @@ https://github.com/alexdongcq-dot/Leigod-PauseHelper/blob/main/AI-DEPLOY.md
 3. 双击 `PauseHelper-v3.9.exe`，在「管理游戏」里核对游戏名称和进程。若只想用自动暂停，先取消「启动游戏后自动加速」。
 4. 按需勾选「登录 Windows 后在系统托盘启动」。最小化助手后正常打开游戏。
 
+**找回助手窗口（v3.9.1）** · 点「－」后，单击任务栏上的停表助手即可还原。想只留托盘图标，右键托盘图标选「隐藏到托盘」。单击托盘图标或再次双击同一个 EXE 都能打开已有窗口。如果正在管理游戏，会先显示编辑窗口。主窗口支持最大化。
+
+从 v3.9.0 升级时，确认没有正在处理的暂停操作，右键托盘图标选「退出停表助手」。备份旧程序，再将新版解压到原目录。为保留现有快捷方式，程序文件名仍为 `PauseHelper-v3.9.exe`。打开后看标题栏确认版本为 **3.9.1**。
+
 ## 工作方式和限制
 
 - **启动游戏** · 从游戏主进程创建时算起，只在前 5 秒尝试发送加速请求。实际连通时间取决于雷神。游戏启动器、更新器和反作弊程序不应作为游戏主进程。
@@ -54,7 +58,7 @@ https://github.com/alexdongcq-dot/Leigod-PauseHelper/blob/main/AI-DEPLOY.md
 | 命令 | 作用 |
 | --- | --- |
 | `.\src\build.cmd` | 执行离线测试，编译助手 |
-| `.\src\build.cmd --window-tests` | 另在本地交互式桌面运行模拟窗口测试 |
+| `.\src\build.cmd --window-tests` | 另在本地交互式桌面测试助手窗口恢复和模拟雷神窗口 |
 | `.\src\bin\Tests.exe --local-trial` | 运行附加的短时进程测试，先运行上一条命令生成测试程序 |
 | `.\tools\ControlCheck\build.cmd --test` | 编译独立控件检测工具，用自建窗口验证三种读取方式 |
 

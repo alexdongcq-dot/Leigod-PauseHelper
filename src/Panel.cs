@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Collections.Generic;
 using System.Windows.Forms;
 using Caption=System.Windows.Forms.Label;
 
@@ -13,18 +14,24 @@ namespace PauseHelper
         protected Caption startState;
         protected Button manage,cancelExit;
         protected Caption summary,mode,history,gameState,timeState,exitState,library,channel;
+        private readonly Panel page=new Panel();
+        private readonly List<Action<float>> layout=new List<Action<float>>();
+        private Size normalPage;
+        private float zoom=1;
         protected Dashboard()
         {
             SuspendLayout();
-            Text="停表助手  3.9   |   雷神加速器";
+            Text="停表助手  3.9.1   |   雷神加速器";
             Font=new Font("Microsoft YaHei UI",9f);
             StartPosition=FormStartPosition.Manual;
             FormBorderStyle=FormBorderStyle.FixedSingle;
-            MaximizeBox=false;
+            MaximizeBox=true;
             AutoScaleDimensions=new SizeF(96,96);
             AutoScaleMode=AutoScaleMode.Dpi;
             BackColor=Color.FromArgb(241,246,249);
             ClientSize=new Size(470,639);
+            page.Size=ClientSize;
+            Controls.Add(page);
             var head=Box(0,0,470,74,ink);
             TextAt(head,"停表助手",18,7,210,34,15,Color.White,true);
             channel=TextAt(head,"后台暂停与智能游戏识别",20,40,308,24,9,Color.FromArgb(197,220,230),false);
@@ -62,14 +69,17 @@ namespace PauseHelper
             login.SetBounds(16,42,413,31);
             options.Controls.Add(login);
             TextAt(options,"登录雷神后点「－」最小化。助手会在后台处理启停，完成后恢复最小化。收到暂停未确认提醒时，请核对雷神右上角。",14,76,411,50,9,muted,false);
-            TextAt(this,"最近提示",16,555,160,24,9,ink,true);
-            history=TextAt(this,"请将游戏加入雷神左侧「我的加速」，保持雷神已登录。",16,583,436,52,9,muted,false);
+            TextAt(page,"最近提示",16,555,160,24,9,ink,true);
+            history=TextAt(page,"请将游戏加入雷神左侧「我的加速」，保持雷神已登录。",16,583,436,52,9,muted,false);
             history.TextAlign=ContentAlignment.TopLeft;
             ResumeLayout(false);
         }
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            normalPage=page.Size;
+            RememberLayout(page);
+            FitPage();
             var a=Screen.PrimaryScreen.WorkingArea;
             Location=new Point(Math.Max(a.Left,a.Right-Width-20),a.Top+Math.Max(0,Math.Min(44,a.Height-Height)));
             try
@@ -90,9 +100,62 @@ namespace PauseHelper
             }
             catch { /* Initial placement is optional. The regular scan reports availability. */ }
         }
+        // Keep the DPI-scaled baseline. Repeated maximize/restore must not accumulate rounding.
+        private void RememberLayout(Control parent)
+        {
+            foreach(Control control in parent.Controls)
+            {
+                Rectangle r=control.Bounds;
+                Font original=control.Font;
+                Font enlarged=null;
+                layout.Add(delegate(float factor) {
+                    Font previous=enlarged;
+                    enlarged=factor==1?null:new Font(original.FontFamily,original.Size*factor,original.Style);
+                    control.Font=enlarged??original;
+                    if(previous!=null)previous.Dispose();
+                    control.Bounds=Rectangle.Round(new RectangleF(r.X*factor,r.Y*factor,r.Width*factor,r.Height*factor));
+                });
+                control.Disposed+=delegate {if(enlarged!=null)enlarged.Dispose();};
+                RememberLayout(control);
+            }
+        }
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            FitPage();
+        }
+        private void FitPage()
+        {
+            if(normalPage.IsEmpty || WindowState==FormWindowState.Minimized ||
+                ClientSize.Width<=0 || ClientSize.Height<=0)return;
+            float factor=WindowState==FormWindowState.Maximized?
+                Math.Min(2,Math.Min((float)ClientSize.Width/normalPage.Width,
+                    (float)ClientSize.Height/normalPage.Height)):1;
+            SuspendLayout();
+            try
+            {
+                if(factor!=zoom)
+                {
+                    zoom=factor;
+                    page.Size=Size.Round(new SizeF(normalPage.Width*factor,normalPage.Height*factor));
+                    foreach(var apply in layout)apply(factor);
+                }
+                page.Location=new Point(Math.Max(0,(ClientSize.Width-page.Width)/2),
+                    Math.Max(0,(ClientSize.Height-page.Height)/2));
+            }
+            finally {ResumeLayout();}
+        }
+        protected static void EnsureReachable(Form window)
+        {
+            if(window.WindowState!=FormWindowState.Normal)return;
+            var area=Screen.FromRectangle(window.Bounds).WorkingArea;
+            int x=Math.Max(area.Left,Math.Min(window.Left,area.Right-window.Width));
+            int y=Math.Max(area.Top,Math.Min(window.Top,area.Bottom-window.Height));
+            if(x!=window.Left || y!=window.Top)window.Location=new Point(x,y);
+        }
         private Panel Box(int x,int y,int w,int h,Color color)
         {
-            var panel=new Panel{BackColor=color};panel.SetBounds(x,y,w,h);Controls.Add(panel);return panel;
+            var panel=new Panel{BackColor=color};panel.SetBounds(x,y,w,h);page.Controls.Add(panel);return panel;
         }
         private Caption TextAt(Control p,string text,int x,int y,int w,int h,float size,Color c,bool bold)
         {
